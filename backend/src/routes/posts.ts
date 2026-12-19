@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
+import multer from 'multer';
+import AdmZip from 'adm-zip';
+import fs from 'node:fs';
+import path from 'node:path';
+import { env } from '../config/env.js';
 import { getDb } from '../db/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { executePostPublish } from '../services/publisher.js';
@@ -12,6 +17,161 @@ import { logAudit } from '../utils/audit.js';
 
 export const postsRouter = Router();
 postsRouter.use(requireAuth);
+
+const zipUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 100 * 1024 * 1024 },
+});
+
+function parseCalendarMarkdown(md: string, postTime = '09:00', tzOffset = '+05:30') {
+  const blocks = md.split(/^##\s+Day\s+\d+\s*-\s*/m).slice(1);
+  const items: Array<{
+    dateLabel: string;
+    scheduledAt: string;
+    fileName: string | null;
+    content: string;
+    hashtags: string[];
+  }> = [];
+
+  for (const block of blocks) {
+    const lines = block.split(/\r?\n/);
+    const dateLine = (lines[0] || '').trim();
+    const parsedDate = new Date(`${dateLine} ${postTime}:00 GMT${tzOffset}`);
+    const scheduledAt = Number.isNaN(parsedDate.getTime())
+      ? new Date().toISOString()
+      : parsedDate.toISOString();
+
+    let fileName: string | null = null;
+    const bodyLines: string[] = [];
+    const hashtags: string[] = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (line.startsWith('File:')) {
+        fileName = line.replace(/^File:\s*/i, '').trim();
+      } else if (line.startsWith('#') && !line.startsWith('##')) {
+        const tags = line.split(/\s+/).filter((t) => t.startsWith('#'));
+        hashtags.push(...tags);
+      } else {
+        bodyLines.push(lines[i]);
+      }
+    }
+
+    items.push({
+      dateLabel: dateLine,
+      scheduledAt,
+      fileName,
+      content: bodyLines.join('\n').trim(),
+      hashtags,
+    });
+  }
+  return items;
+}
+
+postsRouter.post('/bulk-import', zipUpload.single('zipFile'), async (req, res) => {
+  const { calendarMarkdown, postTime, timezone } = req.body as {
+    calendarMarkdown?: string;
+    postTime?: string;
+    timezone?: string;
+  };
+
+  if (!calendarMarkdown || !calendarMarkdown.trim()) {
+    res.status(400).json({ error: 'Calendar markdown is required' });
+    return;
+  }
+
+  const db = await getDb();
+  const extractedFiles = new Map<
+    string,
+    { id: string; originalName: string; storagePath: string; publicUrl: string }
+  >();
+
+  if (req.file) {
+    fs.mkdirSync(env.uploadDir, { recursive: true });
+    const zip = new AdmZip(req.file.buffer);
+    for (const entry of zip.getEntries()) {
+      if (entry.isDirectory) continue;
+      const baseName = path.basename(entry.entryName);
+      if (!baseName.toLowerCase().endsWith('.pdf')) continue;
+
+      const savedName = `${uuidv4()}.pdf`;
+      const storagePath = path.join(env.uploadDir, savedName);
+      fs.writeFileSync(storagePath, entry.getData());
+
+      const mediaId = uuidv4();
+      const now = new Date().toISOString();
+      const publicUrl = `/uploads/${savedName}`;
+
+      await db.run(
+        `INSERT INTO post_media (id, user_id, post_id, media_type, original_name, mime_type, file_size, storage_path, public_url, created_at)
+         VALUES (?, ?, NULL, 'document', ?, 'application/pdf', ?, ?, ?, ?)`,
+        [
+          mediaId,
+          req.user!.id,
+          baseName,
+          entry.header.size || entry.getData().length,
+          storagePath,
+          publicUrl,
+          now,
+        ]
+      );
+
+      extractedFiles.set(baseName.toLowerCase(), {
+        id: mediaId,
+        originalName: baseName,
+        storagePath,
+        publicUrl,
+      });
+    }
+  }
+
+  const parsedItems = parseCalendarMarkdown(
+    calendarMarkdown,
+    postTime || '09:00',
+    '+05:30'
+  );
+
+  const createdIds: string[] = [];
+  const now = new Date().toISOString();
+
+  for (const item of parsedItems) {
+    const postId = uuidv4();
+    await db.run(
+      `INSERT INTO posts
+       (id, user_id, destination_type, content, hashtags, approval_status, status, scheduled_at, timezone, idempotency_key, created_at, updated_at)
+       VALUES (?, ?, 'person', ?, ?, 'approved', 'scheduled', ?, ?, ?, ?, ?)`,
+      [
+        postId,
+        req.user!.id,
+        item.content,
+        JSON.stringify(item.hashtags),
+        item.scheduledAt,
+        timezone || 'Asia/Kolkata',
+        uuidv4(),
+        now,
+        now,
+      ]
+    );
+
+    if (item.fileName) {
+      const media = extractedFiles.get(item.fileName.toLowerCase());
+      if (media) {
+        await db.run('UPDATE post_media SET post_id = ? WHERE id = ?', [
+          postId,
+          media.id,
+        ]);
+      }
+    }
+
+    await enqueueScheduledPost(postId, req.user!.id, item.scheduledAt);
+    createdIds.push(postId);
+  }
+
+  res.status(201).json({
+    importedCount: createdIds.length,
+    pdfsExtracted: extractedFiles.size,
+  });
+});
 
 const postSchema = z.object({
   content: z.string().max(3000),

@@ -160,6 +160,17 @@ export const api = {
       }),
     delete: (id: string) =>
       request<{ ok: boolean }>(`/posts/${id}`, { method: 'DELETE' }),
+    bulkImport: (zipFile: File | null, calendarMarkdown: string, postTime = '09:00', timezone = 'Asia/Kolkata') => {
+      const fd = new FormData();
+      if (zipFile) fd.append('zipFile', zipFile);
+      fd.append('calendarMarkdown', calendarMarkdown);
+      fd.append('postTime', postTime);
+      fd.append('timezone', timezone);
+      return request<{ importedCount: number; pdfsExtracted: number }>('/posts/bulk-import', {
+        method: 'POST',
+        body: fd,
+      });
+    },
   },
   media: {
     list: () => request<{ media: PostMedia[] }>('/media'),

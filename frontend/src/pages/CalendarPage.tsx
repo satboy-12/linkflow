@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Upload } from 'lucide-react';
 import { api, Post } from '../lib/api';
 
 export function CalendarPage() {
@@ -9,6 +9,12 @@ export function CalendarPage() {
   const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [cursor, setCursor] = useState(new Date());
   const [draggedPostId, setDraggedPostId] = useState<string | null>(null);
+  const [showImport, setShowImport] = useState(false);
+  const [zipFile, setZipFile] = useState<File | null>(null);
+  const [calendarMd, setCalendarMd] = useState('');
+  const [postTime, setPostTime] = useState('09:00');
+  const [importing, setImporting] = useState(false);
+  const [importMsg, setImportMsg] = useState('');
 
   const load = () => {
     api.posts.list({ status: 'all' }).then((res) => {
@@ -63,6 +69,13 @@ export function CalendarPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowImport(!showImport)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#0A66C2] text-white rounded-md hover:bg-[#004182]"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Bulk Import Carousels
+          </button>
           <div className="inline-flex rounded-md border border-slate-300 bg-white p-0.5">
             {(['month', 'week', 'day'] as const).map((v) => (
               <button
@@ -80,6 +93,78 @@ export function CalendarPage() {
           </div>
         </div>
       </div>
+
+      {showImport && (
+        <div className="bg-white border border-slate-200 rounded-md p-4 space-y-3">
+          <h2 className="text-sm font-semibold text-slate-900">
+            Bulk Import Monthly Carousel Calendar (.zip + Markdown)
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Carousels ZIP File (PDFs)
+              </label>
+              <input
+                type="file"
+                accept=".zip"
+                onChange={(e) => setZipFile(e.target.files?.[0] || null)}
+                className="w-full text-xs border border-slate-300 rounded-md p-1.5"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Daily Posting Time (IST)
+              </label>
+              <input
+                type="time"
+                value={postTime}
+                onChange={(e) => setPostTime(e.target.value)}
+                className="w-full text-xs border border-slate-300 rounded-md p-1.5"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Calendar Markdown (## Day 1 - Mon 21 Dec 2026 / File: ... / Caption / #Hashtags)
+            </label>
+            <textarea
+              rows={6}
+              value={calendarMd}
+              onChange={(e) => setCalendarMd(e.target.value)}
+              placeholder="Paste your 30-day calendar markdown here..."
+              className="w-full p-2.5 text-xs border border-slate-300 rounded-md font-mono"
+            />
+          </div>
+          {importMsg && (
+            <p className="text-xs font-medium text-emerald-700">{importMsg}</p>
+          )}
+          <div className="flex items-center gap-2">
+            <button
+              disabled={importing || !calendarMd.trim()}
+              onClick={async () => {
+                setImporting(true);
+                setImportMsg('');
+                try {
+                  const res = await api.posts.bulkImport(zipFile, calendarMd, postTime, 'Asia/Kolkata');
+                  setImportMsg(`Imported ${res.importedCount} scheduled posts and extracted ${res.pdfsExtracted} PDFs.`);
+                  load();
+                } finally {
+                  setImporting(false);
+                }
+              }}
+              className="px-3.5 py-1.5 bg-[#0A66C2] text-white text-xs font-medium rounded-md disabled:opacity-50"
+            >
+              {importing ? 'Importing...' : 'Import & Schedule All'}
+            </button>
+            <button
+              onClick={() => setShowImport(false)}
+              className="px-3 py-1.5 text-xs border border-slate-300 rounded-md"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
