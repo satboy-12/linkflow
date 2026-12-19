@@ -271,3 +271,97 @@ CREATE INDEX IF NOT EXISTS idx_posts_scheduled_at ON posts(scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_scheduled_jobs_status_run_at ON scheduled_jobs(status, run_at);
 CREATE INDEX IF NOT EXISTS idx_workflow_executions_wf ON workflow_executions(workflow_id, started_at);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
+
+CREATE TABLE IF NOT EXISTS content_campaigns (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  linkedin_account_id TEXT REFERENCES linkedin_accounts(id) ON DELETE SET NULL,
+  destination_type TEXT NOT NULL DEFAULT 'person',
+  destination_urn TEXT,
+  destination_name TEXT,
+  timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  status TEXT NOT NULL DEFAULT 'draft',
+  pdf_filename TEXT,
+  txt_filename TEXT,
+  total_days INTEGER NOT NULL DEFAULT 30,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS campaign_uploads (
+  id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL REFERENCES content_campaigns(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  upload_type TEXT NOT NULL,
+  original_name TEXT NOT NULL,
+  file_size INTEGER NOT NULL,
+  storage_path TEXT NOT NULL,
+  parsed_summary TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS campaign_days (
+  id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL REFERENCES content_campaigns(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day_number INTEGER NOT NULL,
+  post_id TEXT REFERENCES posts(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(campaign_id, day_number)
+);
+
+CREATE TABLE IF NOT EXISTS carousel_packages (
+  id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL REFERENCES content_campaigns(id) ON DELETE CASCADE,
+  campaign_day_id TEXT NOT NULL REFERENCES campaign_days(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day_number INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  caption TEXT NOT NULL,
+  hashtags TEXT NOT NULL DEFAULT '[]',
+  cta TEXT,
+  slide_count INTEGER NOT NULL DEFAULT 1,
+  validation_status TEXT NOT NULL DEFAULT 'valid',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS carousel_slides (
+  id TEXT PRIMARY KEY,
+  package_id TEXT NOT NULL REFERENCES carousel_packages(id) ON DELETE CASCADE,
+  slide_number INTEGER NOT NULL,
+  title TEXT,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS campaign_schedules (
+  id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL REFERENCES content_campaigns(id) ON DELETE CASCADE,
+  campaign_day_id TEXT NOT NULL REFERENCES campaign_days(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day_number INTEGER NOT NULL,
+  publish_date TEXT NOT NULL,
+  publish_time TEXT NOT NULL,
+  timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  scheduled_at TEXT NOT NULL,
+  is_valid INTEGER NOT NULL DEFAULT 1,
+  validation_error TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS campaign_execution_logs (
+  id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL REFERENCES content_campaigns(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  action TEXT NOT NULL,
+  status TEXT NOT NULL,
+  details TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_campaign_days_campaign ON campaign_days(campaign_id, day_number);
+CREATE INDEX IF NOT EXISTS idx_campaign_schedules_campaign ON campaign_schedules(campaign_id, day_number);

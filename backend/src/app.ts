@@ -13,6 +13,7 @@ import { analyticsRouter } from './routes/analytics.js';
 import { aiRouter } from './routes/ai.js';
 import { workflowsRouter } from './routes/workflows.js';
 import { approvalsRouter } from './routes/approvals.js';
+import { campaignsRouter } from './routes/campaigns.js';
 
 export function createApp() {
   const app = express();
@@ -55,6 +56,7 @@ export function createApp() {
   app.use('/api/analytics', analyticsRouter);
   app.use('/api/ai', aiRouter);
   app.use('/api/workflows', workflowsRouter);
+  app.use('/api/campaigns', campaignsRouter);
   app.use('/api', approvalsRouter);
 
   app.use(

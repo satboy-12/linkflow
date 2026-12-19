@@ -1,0 +1,36 @@
+{
+  "name": "LINKFLOW C - Bulk Content Matching",
+  "nodes": [
+    {
+      "parameters": { "path": "linkflow-bulk-match", "httpMethod": "POST", "responseMode": "lastNode" },
+      "id": "wh-match",
+      "name": "Bulk Match Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.LINKFLOW_API_URL || 'http://backend:4000'}}/api/workflows/webhook/callback",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-linkflow-webhook-secret", "value": "={{$env.N8N_WEBHOOK_SECRET}}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowKey: 'bulk_content_matching', payload: $json.body }) }}"
+      },
+      "id": "http-match",
+      "name": "Match 30 Days & Validate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    }
+  ],
+  "connections": {
+    "Bulk Match Webhook": { "main": [[{ "node": "Match 30 Days & Validate", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

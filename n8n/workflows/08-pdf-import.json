@@ -1,0 +1,38 @@
+{
+  "name": "LINKFLOW A - 30-Day PDF Import",
+  "nodes": [
+    {
+      "parameters": { "path": "linkflow-pdf-import", "httpMethod": "POST", "responseMode": "lastNode" },
+      "id": "wh-pdf",
+      "name": "PDF Import Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.LINKFLOW_API_URL || 'http://backend:4000'}}/api/workflows/webhook/callback",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-linkflow-webhook-secret", "value": "={{$env.N8N_WEBHOOK_SECRET}}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowKey: 'pdf_import', payload: $json.body }) }}"
+      },
+      "id": "http-pdf",
+      "name": "Process 30-Day PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "PDF Import Webhook": { "main": [[{ "node": "Process 30-Day PDF", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

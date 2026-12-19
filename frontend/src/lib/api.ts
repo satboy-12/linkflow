@@ -363,4 +363,63 @@ export const api = {
         body: JSON.stringify({ notes }),
       }),
   },
+  campaigns: {
+    list: () => request<{ campaigns: Array<Record<string, unknown>> }>('/campaigns'),
+    create: (payload: {
+      name: string;
+      linkedinAccountId?: string | null;
+      destinationType?: string;
+      destinationUrn?: string | null;
+      destinationName?: string | null;
+      timezone?: string;
+    }) =>
+      request<{ campaign: Record<string, unknown> }>('/campaigns', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    get: (id: string) =>
+      request<{
+        campaign: Record<string, unknown>;
+        days: Array<Record<string, unknown>>;
+        packages: Array<Record<string, unknown>>;
+        schedules: Array<Record<string, unknown>>;
+        logs: Array<Record<string, unknown>>;
+      }>(`/campaigns/${id}`),
+    uploadPdf: (id: string, file: File) => {
+      const fd = new FormData();
+      fd.append('pdf', file);
+      return request<{
+        ok: boolean;
+        pages: number;
+        packagesDetected: number;
+        packages: Array<Record<string, unknown>>;
+      }>(`/campaigns/${id}/upload-pdf`, { method: 'POST', body: fd });
+    },
+    uploadTxt: (id: string, file: File | null, txtContent?: string) => {
+      const fd = new FormData();
+      if (file) fd.append('txt', file);
+      if (txtContent) fd.append('txtContent', txtContent);
+      return request<{
+        ok: boolean;
+        timezone: string;
+        totalSchedules: number;
+        validSchedules: number;
+        invalidSchedules: number;
+        entries: Array<Record<string, unknown>>;
+      }>(`/campaigns/${id}/upload-txt`, { method: 'POST', body: fd });
+    },
+    activate: (id: string) =>
+      request<{ ok: boolean; scheduledCount: number; status: string }>(
+        `/campaigns/${id}/activate`,
+        { method: 'POST' }
+      ),
+    pause: (id: string) =>
+      request<{ ok: boolean; status: string }>(`/campaigns/${id}/pause`, {
+        method: 'POST',
+      }),
+    resume: (id: string) =>
+      request<{ ok: boolean; status: string }>(`/campaigns/${id}/resume`, {
+        method: 'POST',
+      }),
+  },
 };

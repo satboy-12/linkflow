@@ -1,0 +1,38 @@
+{
+  "name": "LINKFLOW B - 30-Day TXT Schedule Import",
+  "nodes": [
+    {
+      "parameters": { "path": "linkflow-txt-import", "httpMethod": "POST", "responseMode": "lastNode" },
+      "id": "wh-txt",
+      "name": "TXT Schedule Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.LINKFLOW_API_URL || 'http://backend:4000'}}/api/workflows/webhook/callback",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-linkflow-webhook-secret", "value": "={{$env.N8N_WEBHOOK_SECRET}}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowKey: 'txt_schedule_import', payload: $json.body }) }}"
+      },
+      "id": "http-txt",
+      "name": "Parse & Validate Schedule",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "TXT Schedule Webhook": { "main": [[{ "node": "Parse & Validate Schedule", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

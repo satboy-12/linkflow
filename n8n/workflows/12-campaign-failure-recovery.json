@@ -1,0 +1,38 @@
+{
+  "name": "LINKFLOW E - Campaign Failure Recovery",
+  "nodes": [
+    {
+      "parameters": { "path": "linkflow-campaign-recovery", "httpMethod": "POST", "responseMode": "lastNode" },
+      "id": "wh-rec",
+      "name": "Failure Recovery Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.LINKFLOW_API_URL || 'http://backend:4000'}}/api/workflows/webhook/callback",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-linkflow-webhook-secret", "value": "={{$env.N8N_WEBHOOK_SECRET}}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowKey: 'campaign_failure_recovery', payload: $json.body }) }}"
+      },
+      "id": "http-rec",
+      "name": "Record & Retry Safely",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Failure Recovery Webhook": { "main": [[{ "node": "Record & Retry Safely", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

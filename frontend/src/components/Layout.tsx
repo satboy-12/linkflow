@@ -17,11 +17,13 @@ import {
   Sparkles,
   Workflow,
   Bot,
+  FileUp,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/bulk-import', label: '30-Day Importer', icon: FileUp },
   { to: '/ai-studio', label: 'AI Content Studio', icon: Sparkles },
   { to: '/compose', label: 'Create Post', icon: PenSquare },
   { to: '/scheduled', label: 'Publishing Queue', icon: Clock },

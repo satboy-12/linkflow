@@ -15,6 +15,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { AiStudioPage } from './pages/AiStudioPage';
 import { AutomationCenterPage } from './pages/AutomationCenterPage';
 import { AiAgentsPage } from './pages/AiAgentsPage';
+import { BulkImporterPage } from './pages/BulkImporterPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -44,6 +45,7 @@ export function App() {
             }
           >
             <Route index element={<DashboardPage />} />
+            <Route path="bulk-import" element={<BulkImporterPage />} />
             <Route path="ai-studio" element={<AiStudioPage />} />
             <Route path="compose" element={<ComposerPage />} />
             <Route path="scheduled" element={<ScheduledPostsPage />} />
