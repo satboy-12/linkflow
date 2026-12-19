@@ -1,0 +1,15 @@
+{
+  "name": "linkflow",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LINKFLOW — LinkedIn Automation & Content Management Platform",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:backend": "npm --prefix backend test",
+    "start:backend": "npm --prefix backend start",
+    "worker": "npm --prefix backend run worker"
+  }
+}

@@ -1,0 +1,238 @@
+export interface User {
+  id: string;
+  email: string;
+  fullName: string;
+  timezone: string;
+}
+
+export interface LinkedInAccount {
+  id: string;
+  linkedin_sub: string;
+  display_name: string;
+  email: string | null;
+  avatar_url: string | null;
+  token_expires_at: string;
+  scopes: string;
+  status: string;
+  last_error: string | null;
+  isExpired: boolean;
+}
+
+export interface LinkedInOrganization {
+  id: string;
+  linkedin_account_id: string;
+  organization_urn: string;
+  name: string;
+  vanity_name: string | null;
+  role: string;
+}
+
+export interface PostMedia {
+  id: string;
+  media_type: 'image' | 'video' | 'document';
+  original_name: string;
+  mime_type: string;
+  file_size: number;
+  public_url: string;
+  created_at: string;
+}
+
+export interface Post {
+  id: string;
+  linkedin_account_id: string | null;
+  destination_type: 'person' | 'organization';
+  destination_urn: string | null;
+  destination_name: string | null;
+  content: string;
+  hashtags: string[];
+  status: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed' | 'cancelled';
+  scheduled_at: string | null;
+  timezone: string;
+  published_at: string | null;
+  linkedin_post_id: string | null;
+  error_message: string | null;
+  retry_count: number;
+  created_at: string;
+  updated_at: string;
+  media?: PostMedia[];
+}
+
+export interface PostTemplate {
+  id: string;
+  title: string;
+  category: string;
+  content: string;
+  hashtags: string[];
+  created_at: string;
+}
+
+export interface HashtagCollection {
+  id: string;
+  name: string;
+  hashtags: string[];
+  created_at: string;
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const isFormData = options.body instanceof FormData;
+  const res = await fetch(`/api${path}`, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(options.headers || {}),
+    },
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export const api = {
+  auth: {
+    me: () => request<{ user: User }>('/auth/me'),
+    login: (email: string, password: string) =>
+      request<{ user: User; token: string }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      }),
+    register: (email: string, password: string, fullName: string, timezone?: string) =>
+      request<{ user: User; token: string }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ email, password, fullName, timezone }),
+      }),
+    logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+    updateProfile: (data: { fullName?: string; timezone?: string }) =>
+      request<{ user: User }>('/auth/me', {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  },
+  linkedin: {
+    status: () =>
+      request<{
+        oauthConfigured: boolean;
+        requiredScopes: string[];
+        redirectUri: string;
+        accounts: LinkedInAccount[];
+        organizations: LinkedInOrganization[];
+      }>('/linkedin/status'),
+    connectUrl: () => request<{ url: string }>('/linkedin/connect'),
+    refresh: (id: string) =>
+      request<{ ok: boolean; tokenExpiresAt: string }>(`/linkedin/accounts/${id}/refresh`, {
+        method: 'POST',
+      }),
+    disconnect: (id: string) =>
+      request<{ ok: boolean }>(`/linkedin/accounts/${id}`, { method: 'DELETE' }),
+  },
+  posts: {
+    list: (params?: Record<string, string>) => {
+      const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+      return request<{ posts: Post[] }>(`/posts${qs}`);
+    },
+    create: (payload: Record<string, unknown>) =>
+      request<{ post: Post }>('/posts', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    update: (id: string, payload: Record<string, unknown>) =>
+      request<{ post: Post }>(`/posts/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    reschedule: (id: string, scheduledAt: string, timezone?: string) =>
+      request<{ ok: boolean }>(`/posts/${id}/reschedule`, {
+        method: 'POST',
+        body: JSON.stringify({ scheduledAt, timezone }),
+      }),
+    cancel: (id: string) =>
+      request<{ ok: boolean }>(`/posts/${id}/cancel`, { method: 'POST' }),
+    publishNow: (id: string) =>
+      request<{ ok: boolean; linkedinPostId: string }>(`/posts/${id}/publish`, {
+        method: 'POST',
+      }),
+    retry: (id: string) =>
+      request<{ ok: boolean; linkedinPostId: string }>(`/posts/${id}/retry`, {
+        method: 'POST',
+      }),
+    delete: (id: string) =>
+      request<{ ok: boolean }>(`/posts/${id}`, { method: 'DELETE' }),
+  },
+  media: {
+    list: () => request<{ media: PostMedia[] }>('/media'),
+    upload: (file: File) => {
+      const fd = new FormData();
+      fd.append('file', file);
+      return request<{ media: PostMedia }>('/media/upload', {
+        method: 'POST',
+        body: fd,
+      });
+    },
+    delete: (id: string) =>
+      request<{ ok: boolean }>(`/media/${id}`, { method: 'DELETE' }),
+  },
+  library: {
+    templates: () => request<{ templates: PostTemplate[] }>('/library/templates'),
+    createTemplate: (payload: {
+      title: string;
+      category?: string;
+      content: string;
+      hashtags?: string[];
+    }) =>
+      request<{ template: PostTemplate }>('/library/templates', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    deleteTemplate: (id: string) =>
+      request<{ ok: boolean }>(`/library/templates/${id}`, { method: 'DELETE' }),
+    hashtags: () => request<{ collections: HashtagCollection[] }>('/library/hashtags'),
+    createHashtagCollection: (payload: { name: string; hashtags: string[] }) =>
+      request<{ collection: HashtagCollection }>('/library/hashtags', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    deleteHashtagCollection: (id: string) =>
+      request<{ ok: boolean }>(`/library/hashtags/${id}`, { method: 'DELETE' }),
+  },
+  analytics: {
+    dashboard: () =>
+      request<{
+        counts: Record<string, number>;
+        upcoming: Post[];
+        recentActivity: Array<{
+          id: string;
+          post_id: string;
+          action: string;
+          status: string;
+          linkedin_post_id: string | null;
+          error_message: string | null;
+          created_at: string;
+          content: string;
+          destination_name: string | null;
+        }>;
+      }>('/analytics/dashboard'),
+    linkedin: () =>
+      request<{
+        available: boolean;
+        reason?: string;
+        organizations: Array<{
+          organizationId: string;
+          organizationUrn: string;
+          name: string;
+          available: boolean;
+          reason?: string;
+          stats?: {
+            impressions: number;
+            reactions: number;
+            comments: number;
+            reposts: number;
+            engagementRate: number;
+          };
+        }>;
+        snapshots: Array<Record<string, unknown>>;
+      }>('/analytics/linkedin'),
+  },
+};
