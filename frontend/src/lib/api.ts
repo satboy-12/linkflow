@@ -121,6 +121,14 @@ export const api = {
         organizations: LinkedInOrganization[];
       }>('/linkedin/status'),
     connectUrl: () => request<{ url: string }>('/linkedin/connect'),
+    connectByLink: (profileUrl: string, displayName?: string) =>
+      request<{ ok: boolean; accountId: string; displayName: string; profileUrl: string }>(
+        '/linkedin/connect-link',
+        {
+          method: 'POST',
+          body: JSON.stringify({ profileUrl, displayName }),
+        }
+      ),
     refresh: (id: string) =>
       request<{ ok: boolean; tokenExpiresAt: string }>(`/linkedin/accounts/${id}/refresh`, {
         method: 'POST',

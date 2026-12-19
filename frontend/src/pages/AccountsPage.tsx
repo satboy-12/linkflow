@@ -14,6 +14,9 @@ export function AccountsPage() {
   const [connectedMsg, setConnectedMsg] = useState(
     searchParams.get('connected') ? 'LinkedIn account connected successfully.' : ''
   );
+  const [profileUrl, setProfileUrl] = useState('');
+  const [profileName, setProfileName] = useState('');
+  const [linking, setLinking] = useState(false);
 
   const load = () => {
     api.linkedin.status().then((res) => {
@@ -52,6 +55,24 @@ export function AccountsPage() {
   const handleDisconnect = async (id: string) => {
     await api.linkedin.disconnect(id);
     load();
+  };
+
+  const handleConnectByLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setConnectedMsg('');
+    setLinking(true);
+    try {
+      await api.linkedin.connectByLink(profileUrl, profileName || undefined);
+      setProfileUrl('');
+      setProfileName('');
+      setConnectedMsg('LinkedIn profile linked! You can now select it as a destination.');
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to link profile');
+    } finally {
+      setLinking(false);
+    }
   };
 
   return (
@@ -104,6 +125,44 @@ export function AccountsPage() {
           </div>
         </div>
       )}
+
+      <form
+        onSubmit={handleConnectByLink}
+        className="bg-white border border-slate-200 rounded-md p-4 space-y-3"
+      >
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">
+            Connect via LinkedIn Profile Link
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Add your LinkedIn profile URL to select it as a scheduling destination. (Note: Automated API publishing requires OAuth 2.0 authorization.)
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input
+            type="url"
+            required
+            value={profileUrl}
+            onChange={(e) => setProfileUrl(e.target.value)}
+            placeholder="https://www.linkedin.com/in/your-name"
+            className="sm:col-span-2 px-3 py-1.5 text-xs border border-slate-300 rounded-md"
+          />
+          <input
+            type="text"
+            value={profileName}
+            onChange={(e) => setProfileName(e.target.value)}
+            placeholder="Display Name (optional)"
+            className="px-3 py-1.5 text-xs border border-slate-300 rounded-md"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={linking}
+          className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-md disabled:opacity-50"
+        >
+          {linking ? 'Linking...' : 'Link Profile'}
+        </button>
+      </form>
 
       <div className="bg-white border border-slate-200 rounded-md divide-y divide-slate-200">
         {accounts.length === 0 ? (

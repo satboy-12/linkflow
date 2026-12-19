@@ -281,3 +281,59 @@ linkedinRouter.delete('/accounts/:id', requireAuth, async (req, res) => {
 
   res.json({ ok: true });
 });
+
+linkedinRouter.post('/connect-link', requireAuth, async (req, res) => {
+  const { profileUrl, displayName } = req.body as {
+    profileUrl?: string;
+    displayName?: string;
+  };
+
+  if (!profileUrl || !/^https?:\/\/(www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+\/?/i.test(profileUrl.trim())) {
+    res.status(400).json({
+      error: 'Please enter a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/your-name)',
+    });
+    return;
+  }
+
+  const cleanUrl = profileUrl.trim().replace(/\/+$/, '');
+  const handle = cleanUrl.split('/in/')[1]?.split(/[/?#]/)[0] || 'linkedin-user';
+  const name = (displayName || handle).trim();
+  const db = await getDb();
+  const now = new Date().toISOString();
+  const sub = `link:${handle.toLowerCase()}`;
+
+  const existing = await db.get<{ id: string }>(
+    'SELECT id FROM linkedin_accounts WHERE user_id = ? AND linkedin_sub = ?',
+    [req.user!.id, sub]
+  );
+
+  const accountId = existing?.id || uuidv4();
+  const placeholderToken = encryptToken('profile-link-only');
+  const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+
+  if (existing) {
+    await db.run(
+      `UPDATE linkedin_accounts
+       SET display_name = ?, profile_url = ?, status = 'profile_linked', updated_at = ?
+       WHERE id = ?`,
+      [name, cleanUrl, now, accountId]
+    );
+  } else {
+    await db.run(
+      `INSERT INTO linkedin_accounts
+       (id, user_id, linkedin_sub, display_name, profile_url, access_token_encrypted, token_expires_at, scopes, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'profile_link', 'profile_linked', ?, ?)`,
+      [accountId, req.user!.id, sub, name, cleanUrl, placeholderToken, expiresAt, now, now]
+    );
+  }
+
+  await logAudit({
+    userId: req.user!.id,
+    eventType: 'linkedin.connect_link',
+    resourceType: 'linkedin_account',
+    resourceId: accountId,
+    details: { profileUrl: cleanUrl },
+  });
+
+  res.status(201).json({ ok: true, accountId, displayName: name, profileUrl: cleanUrl });
+});
