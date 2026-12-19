@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
+import { getAdminAuth } from '../config/firebase.js';
 
 export interface AuthUser {
   id: string;
@@ -24,7 +25,7 @@ export function signAuthToken(user: AuthUser): string {
   );
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const cookieToken = req.cookies?.linkflow_token as string | undefined;
   const authHeader = req.headers.authorization;
   const bearerToken = authHeader?.startsWith('Bearer ')
@@ -35,6 +36,23 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   if (!token) {
     res.status(401).json({ error: 'Authentication required' });
     return;
+  }
+
+  // Try Firebase ID Token verification first if Firebase Admin is configured
+  const adminAuth = getAdminAuth();
+  if (adminAuth && bearerToken) {
+    try {
+      const decoded = await adminAuth.verifyIdToken(bearerToken);
+      req.user = {
+        id: decoded.uid,
+        email: decoded.email || '',
+        fullName: decoded.name || decoded.email || 'User',
+      };
+      next();
+      return;
+    } catch {
+      // Fall through to JWT verification for local dev/tests
+    }
   }
 
   try {

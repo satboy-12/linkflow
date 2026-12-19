@@ -73,13 +73,22 @@ export interface HashtagCollection {
   created_at: string;
 }
 
+import { firebaseAuth } from './firebase';
+
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const isFormData = options.body instanceof FormData;
-  const res = await fetch(`/api${path}`, {
+  const firebaseToken = firebaseAuth?.currentUser
+    ? await firebaseAuth.currentUser.getIdToken()
+    : null;
+
+  const res = await fetch(`${API_BASE}/api${path}`, {
     ...options,
     credentials: 'include',
     headers: {
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(firebaseToken ? { Authorization: `Bearer ${firebaseToken}` } : {}),
       ...(options.headers || {}),
     },
   });
