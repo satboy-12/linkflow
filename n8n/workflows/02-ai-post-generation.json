@@ -1,0 +1,42 @@
+{
+  "name": "LINKFLOW 02 - AI Post Generation",
+  "nodes": [
+    {
+      "parameters": { "path": "linkflow-ai-generate", "httpMethod": "POST", "responseMode": "lastNode" },
+      "id": "webhook-generate",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.LINKFLOW_API_URL || 'http://backend:4000'}}/api/workflows/webhook/callback",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-linkflow-webhook-secret", "value": "={{$env.N8N_WEBHOOK_SECRET}}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflowKey: 'ai_post_generation', payload: $json.body }) }}"
+      },
+      "id": "http-generate",
+      "name": "Generate & Save Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [[{ "node": "Generate & Save Draft", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

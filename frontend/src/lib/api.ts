@@ -235,4 +235,113 @@ export const api = {
         snapshots: Array<Record<string, unknown>>;
       }>('/analytics/linkedin'),
   },
+  ai: {
+    agents: () =>
+      request<{
+        agents: Array<{
+          id: string;
+          agent_key: string;
+          name: string;
+          description: string;
+          enabled: number;
+          model: string;
+          system_prompt: string | null;
+        }>;
+        aiConfigured: boolean;
+      }>('/ai/agents'),
+    updateAgent: (
+      id: string,
+      payload: { enabled?: boolean; model?: string; systemPrompt?: string }
+    ) =>
+      request<{ agent: Record<string, unknown> }>(`/ai/agents/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    topics: () =>
+      request<{
+        topics: Array<{
+          id: string;
+          title: string;
+          category: string;
+          summary: string | null;
+          created_at: string;
+        }>;
+      }>('/ai/topics'),
+    research: (payload: { industry: string; audience: string; goals: string }) =>
+      request<{
+        topics: Array<{ title: string; category: string; summary: string }>;
+      }>('/ai/research', { method: 'POST', body: JSON.stringify(payload) }),
+    generate: (payload: {
+      topic: string;
+      postType: string;
+      tone: string;
+      instructions?: string;
+    }) =>
+      request<{
+        variations: Array<{
+          hook: string;
+          content: string;
+          hashtags: string[];
+          cta: string;
+          suggestedTime: string;
+        }>;
+      }>('/ai/generate', { method: 'POST', body: JSON.stringify(payload) }),
+    optimize: (payload: {
+      content: string;
+      action: 'analyze' | 'shorten' | 'expand' | 'rewrite';
+      tone?: string;
+    }) =>
+      request<{
+        optimizedContent: string;
+        score: number;
+        feedback: string[];
+        hashtags: string[];
+      }>('/ai/optimize', { method: 'POST', body: JSON.stringify(payload) }),
+  },
+  workflows: {
+    list: () =>
+      request<{
+        workflows: Array<{
+          id: string;
+          workflow_key: string;
+          name: string;
+          description: string;
+          trigger_type: string;
+          webhook_path: string | null;
+          enabled: number;
+          last_executed_at: string | null;
+          last_status: string | null;
+        }>;
+        executions: Array<{
+          id: string;
+          workflow_name: string;
+          status: string;
+          trigger_source: string;
+          error_message: string | null;
+          started_at: string;
+        }>;
+        n8n: { reachable: boolean; url: string };
+      }>('/workflows'),
+    toggle: (id: string) =>
+      request<{ ok: boolean; enabled: boolean }>(`/workflows/${id}/toggle`, {
+        method: 'POST',
+      }),
+    trigger: (id: string) =>
+      request<{ ok: boolean; status: string; error?: string }>(
+        `/workflows/${id}/trigger`,
+        { method: 'POST' }
+      ),
+  },
+  approvals: {
+    approve: (postId: string, notes?: string) =>
+      request<{ ok: boolean }>(`/posts/${postId}/approve`, {
+        method: 'POST',
+        body: JSON.stringify({ notes }),
+      }),
+    reject: (postId: string, notes?: string) =>
+      request<{ ok: boolean }>(`/posts/${postId}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ notes }),
+      }),
+  },
 };

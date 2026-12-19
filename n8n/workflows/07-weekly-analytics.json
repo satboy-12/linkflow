@@ -1,0 +1,46 @@
+{
+  "name": "LINKFLOW 07 - Weekly Analytics",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "weeks", "weeksInterval": 1 }] }
+      },
+      "id": "schedule-analytics",
+      "name": "Weekly Analytics Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.LINKFLOW_API_URL || 'http://backend:4000'}}/api/workflows/webhook/callback",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-linkflow-webhook-secret", "value": "={{$env.N8N_WEBHOOK_SECRET}}" }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "workflowKey", "value": "weekly_analytics" },
+            { "name": "action", "value": "sync_weekly_analytics" }
+          ]
+        }
+      },
+      "id": "http-analytics",
+      "name": "Sync LinkedIn Analytics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Analytics Trigger": {
+      "main": [[{ "node": "Sync LinkedIn Analytics", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

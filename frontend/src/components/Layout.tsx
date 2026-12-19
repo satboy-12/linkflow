@@ -14,14 +14,20 @@ import {
   LogOut,
   Menu,
   X,
+  Sparkles,
+  Workflow,
+  Bot,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/ai-studio', label: 'AI Content Studio', icon: Sparkles },
   { to: '/compose', label: 'Create Post', icon: PenSquare },
-  { to: '/scheduled', label: 'Scheduled Posts', icon: Clock },
+  { to: '/scheduled', label: 'Publishing Queue', icon: Clock },
   { to: '/calendar', label: 'Content Calendar', icon: Calendar },
+  { to: '/automations', label: 'Automation Center', icon: Workflow },
+  { to: '/agents', label: 'AI Agents', icon: Bot },
   { to: '/drafts', label: 'Drafts', icon: FileText },
   { to: '/published', label: 'Published Posts', icon: CheckCircle2 },
   { to: '/media', label: 'Media Library', icon: ImageIcon },

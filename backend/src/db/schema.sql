@@ -1,4 +1,4 @@
--- LINKFLOW Database Schema (PostgreSQL & SQLite compatible)
+-- LINKFLOW AI Database Schema (PostgreSQL & SQLite compatible)
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -7,6 +7,19 @@ CREATE TABLE IF NOT EXISTS users (
   full_name TEXT NOT NULL,
   timezone TEXT NOT NULL DEFAULT 'UTC',
   created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_preferences (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  industry TEXT NOT NULL DEFAULT 'Technology & SaaS',
+  target_audience TEXT NOT NULL DEFAULT 'Engineering leaders, founders, and product builders',
+  content_goals TEXT NOT NULL DEFAULT 'Thought leadership, product education, and community growth',
+  preferred_tone TEXT NOT NULL DEFAULT 'professional',
+  posting_frequency_per_week INTEGER NOT NULL DEFAULT 3,
+  preferred_posting_time TEXT NOT NULL DEFAULT '09:00',
+  auto_approve INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL
 );
 
@@ -44,6 +57,64 @@ CREATE TABLE IF NOT EXISTS linkedin_organizations (
   UNIQUE(linkedin_account_id, organization_urn)
 );
 
+CREATE TABLE IF NOT EXISTS ai_agents (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  agent_key TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  model TEXT NOT NULL DEFAULT 'gpt-4o-mini',
+  system_prompt TEXT,
+  config_json TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT NOT NULL,
+  UNIQUE(user_id, agent_key)
+);
+
+CREATE TABLE IF NOT EXISTS automation_workflows (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  workflow_key TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL,
+  trigger_type TEXT NOT NULL,
+  n8n_workflow_id TEXT,
+  webhook_path TEXT,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  last_executed_at TEXT,
+  next_execution_at TEXT,
+  last_status TEXT,
+  config_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(user_id, workflow_key)
+);
+
+CREATE TABLE IF NOT EXISTS workflow_executions (
+  id TEXT PRIMARY KEY,
+  workflow_id TEXT NOT NULL REFERENCES automation_workflows(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  n8n_execution_id TEXT,
+  status TEXT NOT NULL,
+  trigger_source TEXT NOT NULL DEFAULT 'manual',
+  input_payload TEXT,
+  output_payload TEXT,
+  error_message TEXT,
+  started_at TEXT NOT NULL,
+  finished_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS content_topics (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'Industry Insights',
+  summary TEXT,
+  source TEXT NOT NULL DEFAULT 'ai_research',
+  status TEXT NOT NULL DEFAULT 'recommended',
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS posts (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -53,6 +124,8 @@ CREATE TABLE IF NOT EXISTS posts (
   destination_name TEXT,
   content TEXT NOT NULL DEFAULT '',
   hashtags TEXT NOT NULL DEFAULT '[]',
+  category TEXT NOT NULL DEFAULT 'General',
+  approval_status TEXT NOT NULL DEFAULT 'pending',
   status TEXT NOT NULL DEFAULT 'draft',
   scheduled_at TEXT,
   timezone TEXT NOT NULL DEFAULT 'UTC',
@@ -63,6 +136,16 @@ CREATE TABLE IF NOT EXISTS posts (
   idempotency_key TEXT UNIQUE,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS post_versions (
+  id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  version_number INTEGER NOT NULL,
+  content TEXT NOT NULL,
+  tone TEXT,
+  created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS post_media (
@@ -77,6 +160,17 @@ CREATE TABLE IF NOT EXISTS post_media (
   public_url TEXT NOT NULL,
   linkedin_asset_urn TEXT,
   created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scheduled_posts (
+  id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL UNIQUE REFERENCES posts(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  scheduled_at TEXT NOT NULL,
+  timezone TEXT NOT NULL DEFAULT 'UTC',
+  status TEXT NOT NULL DEFAULT 'scheduled',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS scheduled_jobs (
@@ -104,6 +198,15 @@ CREATE TABLE IF NOT EXISTS publishing_logs (
   http_status INTEGER,
   response_payload TEXT,
   error_message TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS approval_history (
+  id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  decision TEXT NOT NULL,
+  notes TEXT,
   created_at TEXT NOT NULL
 );
 
@@ -142,6 +245,16 @@ CREATE TABLE IF NOT EXISTS analytics_snapshots (
   captured_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS notifications (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY,
   user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
@@ -156,7 +269,5 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS idx_posts_user_status ON posts(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_posts_scheduled_at ON posts(scheduled_at);
 CREATE INDEX IF NOT EXISTS idx_scheduled_jobs_status_run_at ON scheduled_jobs(status, run_at);
-CREATE INDEX IF NOT EXISTS idx_post_media_user_post ON post_media(user_id, post_id);
-CREATE INDEX IF NOT EXISTS idx_publishing_logs_post ON publishing_logs(post_id);
-CREATE INDEX IF NOT EXISTS idx_analytics_user_captured ON analytics_snapshots(user_id, captured_at);
-CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_workflow_executions_wf ON workflow_executions(workflow_id, started_at);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);

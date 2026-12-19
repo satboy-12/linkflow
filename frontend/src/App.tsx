@@ -12,6 +12,9 @@ import { MediaLibraryPage } from './pages/MediaLibraryPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { AiStudioPage } from './pages/AiStudioPage';
+import { AutomationCenterPage } from './pages/AutomationCenterPage';
+import { AiAgentsPage } from './pages/AiAgentsPage';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -41,9 +44,12 @@ export function App() {
             }
           >
             <Route index element={<DashboardPage />} />
+            <Route path="ai-studio" element={<AiStudioPage />} />
             <Route path="compose" element={<ComposerPage />} />
             <Route path="scheduled" element={<ScheduledPostsPage />} />
             <Route path="calendar" element={<CalendarPage />} />
+            <Route path="automations" element={<AutomationCenterPage />} />
+            <Route path="agents" element={<AiAgentsPage />} />
             <Route
               path="drafts"
               element={

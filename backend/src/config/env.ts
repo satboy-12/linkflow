@@ -39,4 +39,10 @@ export const env = {
     '../../',
     process.env.SQLITE_PATH || './data/linkflow.db'
   ),
+  n8nBaseUrl: (process.env.N8N_BASE_URL || 'http://localhost:5678').replace(/\/$/, ''),
+  n8nApiKey: process.env.N8N_API_KEY || '',
+  n8nWebhookSecret: process.env.N8N_WEBHOOK_SECRET || 'dev-webhook-secret',
+  openaiApiKey: process.env.OPENAI_API_KEY || '',
+  openaiBaseUrl: (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, ''),
+  openaiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
 };

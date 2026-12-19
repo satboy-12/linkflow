@@ -10,6 +10,9 @@ import { postsRouter } from './routes/posts.js';
 import { mediaRouter } from './routes/media.js';
 import { libraryRouter } from './routes/library.js';
 import { analyticsRouter } from './routes/analytics.js';
+import { aiRouter } from './routes/ai.js';
+import { workflowsRouter } from './routes/workflows.js';
+import { approvalsRouter } from './routes/approvals.js';
 
 export function createApp() {
   const app = express();
@@ -50,6 +53,9 @@ export function createApp() {
   app.use('/api/media', mediaRouter);
   app.use('/api/library', libraryRouter);
   app.use('/api/analytics', analyticsRouter);
+  app.use('/api/ai', aiRouter);
+  app.use('/api/workflows', workflowsRouter);
+  app.use('/api', approvalsRouter);
 
   app.use(
     (
