@@ -1,0 +1,105 @@
+{
+ "name": "LinkedIn 30-day daily reminder",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 9 * * *"
+      }
+     ]
+    }
+   },
+   "id": "a1",
+   "name": "Every day 9am",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const START = new Date('2026-12-21T00:00:00+05:30');\nconst BASE_URL = 'https://YOUR-APP-URL/';  // <-- put your hosted app address here, ending with /\nconst POSTS = [{\"day\": 1, \"title\": \"Fraud dropped 50%. Here is the method.\", \"file\": \"pdf/Day-01-fraud-pattern-analysis.pdf\", \"text\": \"I helped reduce fraudulent charges by 50% through pattern analysis and investigation support.\\n\\nThe lesson that stuck: you cannot spot abnormal until you know normal.\\n\\nSecurity alerts work the same way. Baseline first, then look for what breaks it, then investigate before acting.\\n\\nThat habit is why I am moving toward SOC work.\\n\\n#CyberSecurity #SOCAnalyst #DataAnalytics\"}, {\"day\": 2, \"title\": \"Phishing email? Check these 5 red flags.\", \"file\": \"pdf/Day-02-phishing-red-flags.pdf\", \"text\": \"Most phishing emails give themselves away if you slow down.\\n\\nMy five checks: mismatched sender, urgent pressure, suspicious links, unexpected attachments, and requests for passwords or payments.\\n\\nHover over links before clicking. When in doubt, report it instead of opening it.\\n\\nWhat is the most convincing phishing email you have seen?\\n\\n#Phishing #CyberSecurity #InfoSec\"}, {\"day\": 3, \"title\": \"Opening a capture? Check these 5 things.\", \"file\": \"pdf/Day-03-wireshark-5-checks.pdf\", \"text\": \"A packet capture can have thousands of lines. I do not read them top to bottom.\\n\\nI check five things: protocol hierarchy, DNS queries, TCP handshakes, HTTP traffic and top talkers.\\n\\nFiltering first saves hours.\\n\\nWhat do you check first?\\n\\n#Wireshark #NetworkSecurity #CyberSecurity\"}, {\"day\": 4, \"title\": \"An alert fired. Now what?\", \"file\": \"pdf/Day-04-alert-triage.pdf\", \"text\": \"Alert triage is the core of entry-level SOC work.\\n\\nRead the alert fully, add context (who, which host, when), decide real or false positive, escalate with evidence, and document it.\\n\\nI am building these habits through my security projects and training work.\\n\\n#SOCAnalyst #CyberSecurity #IncidentResponse\"}, {\"day\": 5, \"title\": \"A car update you cannot verify is a risk.\", \"file\": \"pdf/Day-05-firmware-integrity.pdf\", \"text\": \"I designed a blockchain-based firmware update system for modern cars, aimed at improving integrity and authenticity and reducing unauthorized modification risk.\\n\\nI presented it at a SIMATS Engineering Conference.\\n\\nThe takeaway: trust in an update should be verifiable, not assumed.\\n\\n#Blockchain #CyberSecurity #FirmwareSecurity\"}, {\"day\": 6, \"title\": \"Brute force attacks leave a trail.\", \"file\": \"pdf/Day-06-brute-force-logs.pdf\", \"text\": \"Brute force attacks are noisy, which makes them findable.\\n\\nIn logs, look for many failed logins in a short window, one account hit with many passwords, or one password tried on many accounts (password spraying).\\n\\nThe most important line: a successful login right after a run of failures.\\n\\nLockouts and MFA make attackers work harder.\\n\\n#CyberSecurity #SOCAnalyst #BlueTeam\"}, {\"day\": 7, \"title\": \"Analytics lifted customer satisfaction by 90%.\", \"file\": \"pdf/Day-07-customer-satisfaction-90.pdf\", \"text\": \"In my Data Analysis and Testing role, targeted analytical insights helped improve customer satisfaction by 90%.\\n\\nI did end-to-end analysis and testing to support business operations.\\n\\nWhat I learned: data only matters when it leads to a decision. I want to bring that mindset to security work, where every alert needs a decision too.\\n\\n#DataAnalytics #CyberSecurity #CareerGrowth\"}, {\"day\": 8, \"title\": \"DNS: the phone book attackers love.\", \"file\": \"pdf/Day-08-dns-basics.pdf\", \"text\": \"Almost every connection begins with a DNS lookup, so DNS logs tell you a lot.\\n\\nWatch for strange domains, very long random-looking names (possible tunneling) and lookups repeating at fixed intervals (possible beaconing).\\n\\nIt is one of the first places I look in a capture.\\n\\n#DNS #NetworkSecurity #CyberSecurity\"}, {\"day\": 9, \"title\": \"A good incident note takes 2 minutes.\", \"file\": \"pdf/Day-09-incident-notes.pdf\", \"text\": \"Incident notes are an underrated SOC skill.\\n\\nA good one answers: what happened, when, which systems and users, what you did, and what comes next.\\n\\nWrite it so someone who joins at 3 a.m. can pick it up without asking you anything.\\n\\n#IncidentResponse #SOCAnalyst #CyberSecurity\"}, {\"day\": 10, \"title\": \"38 districts. One system.\", \"file\": \"pdf/Day-10-38-districts-leads.pdf\", \"text\": \"I built a platform that classifies and organizes leads across all 38 districts of Tamil Nadu, with automated categorization, reporting and dashboards, using Python, Streamlit and Excel.\\n\\nClean, structured data makes analysis easy. The same is true for security logs.\\n\\n#Python #DataAnalytics #Streamlit\"}, {\"day\": 11, \"title\": \"Reading logs on Linux? Start here.\", \"file\": \"pdf/Day-11-linux-log-commands.pdf\", \"text\": \"Linux logs are plain text, and a few commands go a long way.\\n\\ngrep to find lines, tail -f to watch live, less to scroll, sort and uniq -c to count repeats, and awk or cut to pull out columns.\\n\\nCombining them with pipes answers most first questions about a log.\\n\\n#Linux #CyberSecurity #SOCAnalyst\"}, {\"day\": 12, \"title\": \"I presented my research at a conference.\", \"file\": \"pdf/Day-12-simats-conference.pdf\", \"text\": \"I presented my blockchain-enhanced firmware update work at a SIMATS Engineering Conference.\\n\\nThe hardest part was explaining it simply. The questions afterward showed me gaps I had not considered.\\n\\nMy advice to students: present early, even if it feels unfinished.\\n\\n#Research #CyberSecurity #Students\"}, {\"day\": 13, \"title\": \"When should you escalate an alert?\", \"file\": \"pdf/Day-13-escalation.pdf\", \"text\": \"Knowing when to escalate is a core SOC skill.\\n\\nEscalate when a threat looks real, when sensitive systems or data are involved, or when you cannot go further on your own.\\n\\nSend evidence, a timeline and what you already tried. Escalating early with good notes beats escalating late with none.\\n\\n#SOCAnalyst #IncidentResponse #CyberSecurity\"}, {\"day\": 14, \"title\": \"MITRE ATT&CK in 60 seconds.\", \"file\": \"pdf/Day-14-mitre-attack-intro.pdf\", \"text\": \"MITRE ATT&CK is a public knowledge base of how attackers behave.\\n\\nTactics are the goal (like persistence or lateral movement). Techniques are the how.\\n\\nIt gives analysts a shared language and helps teams see where their detection has gaps. It is on my learning list.\\n\\n#MITREATTACK #CyberSecurity #ThreatAnalysis\"}, {\"day\": 15, \"title\": \"Python can read your logs for you.\", \"file\": \"pdf/Day-15-python-log-parser.pdf\", \"text\": \"Here is a simple Python idea for security work: count failed logins per IP address.\\n\\nOpen the log, loop over lines, match the pattern, count with a dictionary, and print the top offenders.\\n\\nA first pass that takes seconds instead of an hour of scrolling.\\n\\n#Python #CyberSecurity #Automation\"}, {\"day\": 16, \"title\": \"Lateral movement in plain words.\", \"file\": \"pdf/Day-16-lateral-movement.pdf\", \"text\": \"Lateral movement is when an attacker who has reached one machine moves to others.\\n\\nThey look for credentials and network shares. Signs include unusual logins between internal hosts and logins at odd hours.\\n\\nNetwork segmentation and least privilege make this much harder.\\n\\n#CyberSecurity #ThreatAnalysis #BlueTeam\"}, {\"day\": 17, \"title\": \"Security metrics belong on a dashboard.\", \"file\": \"pdf/Day-17-power-bi-security.pdf\", \"text\": \"Dashboards turn raw numbers into decisions. For security, I would track alerts per day, time to respond, top alert types and trends over time.\\n\\nPower BI is one of my skills, and I hold a Power BI Data Analytics certification (2025).\\n\\nTrends tell the story, not single numbers.\\n\\n#PowerBI #CyberSecurity #DataVisualization\"}, {\"day\": 18, \"title\": \"Ransomware: the basics.\", \"file\": \"pdf/Day-18-ransomware-basics.pdf\", \"text\": \"Ransomware encrypts files and demands payment.\\n\\nIt often starts with phishing or an exposed service. An early sign is a large number of files changing quickly.\\n\\nThe best defense is boring: tested backups, patching, network segmentation and user training.\\n\\n#Ransomware #CyberSecurity #InfoSec\"}, {\"day\": 19, \"title\": \"SQL is a security skill too.\", \"file\": \"pdf/Day-19-sql-investigation.pdf\", \"text\": \"Security data often lives in databases, so SQL helps.\\n\\nSELECT what you need, WHERE to narrow the time window, GROUP BY to count repeat offenders, ORDER BY to see the worst first.\\n\\nOne clear question per query keeps results easy to trust.\\n\\n#SQL #CyberSecurity #DataAnalytics\"}, {\"day\": 20, \"title\": \"Vulnerability assessment, step by step.\", \"file\": \"pdf/Day-20-vulnerability-assessment.pdf\", \"text\": \"Vulnerability assessment is a loop: list assets, scan, rank by risk, fix the worst first, and re-scan to confirm.\\n\\nFinding issues is only half the work. Confirming they are fixed is what actually reduces risk.\\n\\n#VulnerabilityAssessment #CyberSecurity #RiskAssessment\"}, {\"day\": 21, \"title\": \"Build a safe Kali Linux practice lab.\", \"file\": \"pdf/Day-21-kali-lab.pdf\", \"text\": \"Practice beats theory. A simple lab is a virtual machine running Kali Linux on an isolated network.\\n\\nOnly test systems you own or have permission to test. Intentionally vulnerable practice apps are made for learning.\\n\\nWrite down what you learn each time.\\n\\n#KaliLinux #CyberSecurity #Learning\"}, {\"day\": 22, \"title\": \"Fraud analysis and security alerts are cousins.\", \"file\": \"pdf/Day-22-fraud-vs-alerts.pdf\", \"text\": \"Reducing fraud by 50% and triaging security alerts feel similar to me.\\n\\nBoth begin with a baseline, look for outliers, need context before action, and need clear notes.\\n\\nThat overlap is where I think my data background helps.\\n\\n#CyberSecurity #DataAnalytics #CareerChange\"}, {\"day\": 23, \"title\": \"Excel can analyze logs too.\", \"file\": \"pdf/Day-23-excel-logs.pdf\", \"text\": \"Not every analysis needs a big tool. Excel can handle a lot of log work.\\n\\nImport the CSV, filter the time window, build a PivotTable to count by IP or user, and use conditional formatting to spot outliers.\\n\\nSimple tools, used well, answer real questions.\\n\\n#Excel #DataAnalytics #CyberSecurity\"}, {\"day\": 24, \"title\": \"Why data skills help in a SOC.\", \"file\": \"pdf/Day-24-data-skills-in-soc.pdf\", \"text\": \"Alerts are data. Spotting patterns separates noise from real threats, dashboards show leaders the trend, and clear reports build trust.\\n\\nThat is why I see my data analytics background as a strength for SOC work.\\n\\n#SOCAnalyst #DataAnalytics #CyberSecurity\"}, {\"day\": 25, \"title\": \"What my internships showed me.\", \"file\": \"pdf/Day-25-internships.pdf\", \"text\": \"I have done internships in cyber security, network security and blockchain.\\n\\nEach one showed me a different side of the same goal: protecting systems and the data on them.\\n\\nSecurity is many fields working together, and that is what keeps it interesting.\\n\\n#Internships #CyberSecurity #Students\"}, {\"day\": 26, \"title\": \"From diploma to B.E. in Cyber Security.\", \"file\": \"pdf/Day-26-diploma-to-be.pdf\", \"text\": \"I started with a Diploma in Electronics and Communication Engineering (86%) and moved into a B.E. in Cyber Security.\\n\\nUnderstanding signals and hardware gives me a useful base for networks and embedded systems.\\n\\nThere is no single route into security.\\n\\n#CyberSecurity #Students #CareerPath\"}, {\"day\": 27, \"title\": \"Teaching taught me more than studying.\", \"file\": \"pdf/Day-27-braiil-academy.pdf\", \"text\": \"As a Technical Associate at Braiil Academy, I support technical training and guide cybersecurity and data analytics projects.\\n\\nI also test projects, troubleshoot issues and validate fixes.\\n\\nExplaining a concept to someone else is the fastest way to find out whether you truly understand it.\\n\\n#Mentoring #CyberSecurity #Learning\"}, {\"day\": 28, \"title\": \"From data analyst to security.\", \"file\": \"pdf/Day-28-analyst-to-security.pdf\", \"text\": \"My path: data analysis first, then security.\\n\\nData work taught me pattern thinking. I added networking, Linux and hands-on security projects on top.\\n\\nNow I am looking for an entry-level SOC or security engineering role in Chennai.\\n\\n#CareerChange #SOCAnalyst #CyberSecurity\"}, {\"day\": 29, \"title\": \"My plan to learn SIEM tools.\", \"file\": \"pdf/Day-29-siem-learning-plan.pdf\", \"text\": \"Many SOC job posts ask for SIEM experience, and I want to close that gap.\\n\\nMy plan: learn log basics, practice searching events, build a simple detection, and write up what I learn.\\n\\nI will share progress here. Any tool or lab you would recommend?\\n\\n#SIEM #SOCAnalyst #Learning\"}, {\"day\": 30, \"title\": \"30 days of posting. Here is what I learned.\", \"file\": \"pdf/Day-30-30-day-recap.pdf\", \"text\": \"30 days of posting. I covered SOC basics, tools and my own projects.\\n\\nWriting made me understand each topic better.\\n\\nNext up: SIEM practice and more hands-on labs. I am open to entry-level SOC and security engineering roles in Chennai. If you are hiring or can point me to someone, I would love to connect.\\n\\n#OpenToWork #SOCAnalyst #CyberSecurity\"}];\nconst now = new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Calcutta'}));\nnow.setHours(0,0,0,0);\nconst n = Math.round((now - new Date('2026-12-21T00:00:00')) / 86400000) + 1;\nif (n < 1 || n > 30) { return []; }\nconst p = POSTS[n-1];\nconst msg = 'Day ' + p.day + ' of 30: ' + p.title + '\\n\\n' + p.text + '\\n\\nPDF: ' + BASE_URL + p.file;\nreturn [{ json: { day: p.day, subject: 'LinkedIn post for today: Day ' + p.day, message: msg } }];"
+   },
+   "id": "a2",
+   "name": "Pick today's post",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "YOUR_TELEGRAM_CHAT_ID",
+    "text": "={{ $json.message }}",
+    "additionalFields": {}
+   },
+   "id": "a3",
+   "name": "Telegram reminder",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    540,
+    -80
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "YOUR_EMAIL@example.com",
+    "toEmail": "YOUR_EMAIL@example.com",
+    "subject": "={{ $json.subject }}",
+    "emailFormat": "text",
+    "text": "={{ $json.message }}",
+    "options": {}
+   },
+   "id": "a4",
+   "name": "Email reminder",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    540,
+    100
+   ],
+   "disabled": true
+  }
+ ],
+ "connections": {
+  "Every day 9am": {
+   "main": [
+    [
+     {
+      "node": "Pick today's post",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pick today's post": {
+   "main": [
+    [
+     {
+      "node": "Telegram reminder",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Email reminder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Asia/Calcutta"
+ }
+}
